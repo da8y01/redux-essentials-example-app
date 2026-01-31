@@ -36,9 +36,24 @@ const postsSlice = createSlice({
         existingPost.content = content
       }
     }
+  },
+  selectors: {
+    // Note that these selectors are given just the `PostsState`
+    // as an argument, not the entire `RootState`
+    selectAllPosts: postsState => postsState,
+    selectPostById: (postsState, postId: string) => {
+      return postsState.find(post => post.id === postId)
+    }
   }
 })
 
 export const { postAdded, postUpdated } = postsSlice.actions
+export const { selectAllPosts, selectPostById } = postsSlice.selectors
 
 export default postsSlice.reducer
+
+// We've replaced these standalone selectors:
+// export const selectAllPosts = (state: RootState) => state.posts
+
+// export const selectPostById = (state: RootState, postId: string) =>
+//   state.posts.find(post => post.id === postId)
