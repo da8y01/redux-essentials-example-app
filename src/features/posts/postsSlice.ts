@@ -26,6 +26,7 @@ export interface Post {
 }
 
 type PostUpdate = Pick<Post, 'id' | 'title' | 'content'>
+type NewPost = Pick<Post, 'title' | 'content' | 'user'>
 
 interface PostsState {
   posts: Post[]
@@ -49,6 +50,17 @@ export const fetchPosts = createAppAsyncThunk(
   }
 )
 
+export const addNewPost = createAppAsyncThunk(
+  'posts/addNewPost',
+  // The payload creator receives the partial `{title, content, user}` object
+  async (initialPost: NewPost) => {
+    // We send the initial data to the fake API server
+    const response = await client.post<Post>('/fakeApi/posts', initialPost)
+    // The response includes the complete post object, including unique ID
+    return response.data
+  }
+)
+
 const initialState: PostsState = {
   posts: [],
   status: 'idle',
@@ -59,16 +71,7 @@ const postsSlice = createSlice({
   name: 'posts',
   initialState,
   reducers: {
-    postAdded: {
-      reducer(state, action: PayloadAction<Post>) {
-        state.posts.push(action.payload)
-      },
-      prepare(title: string, content: string, userId: string, reactions: Reactions) {
-        return {
-          payload: { id: nanoid(), date: new Date().toISOString(), title, content, user: userId, reactions }
-        }
-      }
-    },
+    // The existing `postAdded` reducer and prepare callback were deleted
     postUpdated(state, action: PayloadAction<PostUpdate>) {
       const { id, title, content } = action.payload
       const existingPost = state.posts.find(post => post.id === id)
@@ -106,10 +109,14 @@ const postsSlice = createSlice({
       state.status = 'failed'
       state.error = action.error.message ?? 'Unknown Error'
     })
+    .addCase(addNewPost.fulfilled, (state, action) => {
+      // We can directly add the new post object to our posts array
+      state.posts.push(action.payload)
+    })
   }
 })
 
-export const { postAdded, postUpdated, reactionAdded } = postsSlice.actions
+export const { postUpdated, reactionAdded } = postsSlice.actions
 
 export default postsSlice.reducer
 
