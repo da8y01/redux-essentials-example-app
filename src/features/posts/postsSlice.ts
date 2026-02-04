@@ -1,8 +1,9 @@
 // Import the `PayloadAction` TS type
-import { createSlice, nanoid, PayloadAction } from '@reduxjs/toolkit'
+import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { client } from '@/api/client'
 
-import { userLoggedOut } from '@/features/auth/authSlice'
+// Import this thunk instead
+import { logout } from '@/features/auth/authSlice'
 import { RootState } from '@/app/store'
 import { createAppAsyncThunk } from '@/app/withTypes'
 
@@ -93,7 +94,8 @@ const postsSlice = createSlice({
   },
   extraReducers: (builder) => {
     // Pass the action creator to `builder.addCase()`
-    builder.addCase(userLoggedOut, (state) => {
+    // switch to handle the thunk fulfilled action
+    builder.addCase(logout.fulfilled, state => {
       // Clear out the list of posts whenever the user logs out
       return initialState
     })
@@ -124,6 +126,12 @@ export const selectAllPosts = (state: RootState) => state.posts.posts
 
 export const selectPostById = (state: RootState, postId: string) =>
   state.posts.posts.find(post => post.id === postId)
+
+export const selectPostsByUser = (state: RootState, userId: string) => {
+  const allPosts = selectAllPosts(state)
+  // ❌ This seems suspicious! See more details below
+  return allPosts.filter(post => post.user === userId)
+}
 
 export const selectPostsStatus = (state: RootState) => state.posts.status
 export const selectPostsError = (state: RootState) => state.posts.error
