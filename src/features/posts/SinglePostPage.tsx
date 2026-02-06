@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { useAppSelector } from '@/app/hooks'
 import { selectPostById } from './postsSlice'
-import { PostAuthor } from '../PostAuthor'
+import { PostAuthor } from './PostAuthor'
 import { TimeAgo } from '@/components/TimeAgo'
 import { ReactionButtons } from './ReactionButtons'
 import { selectCurrentUsername } from '@/features/auth/authSlice'

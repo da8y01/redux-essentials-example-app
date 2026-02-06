@@ -8,7 +8,7 @@ import {
   fetchPosts,
   selectPostsStatus
 } from './postsSlice'
-import { PostAuthor } from '../PostAuthor'
+import { PostAuthor } from './PostAuthor'
 import { Spinner } from '@/components/Spinner'
 import { TimeAgo } from '@/components/TimeAgo'
 import { ReactionButtons } from './ReactionButtons'
