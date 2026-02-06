@@ -17,7 +17,7 @@ interface PostExcerptProps {
   post: Post
 }
 
-function PostExcerpt({ post }: PostExcerptProps) {
+let PostExcerpt: React.FC<PostExcerptProps> = ({ post }) => {
   return (
     <article className="post-excerpt" key={post.id}>
       <h3>
@@ -32,6 +32,8 @@ function PostExcerpt({ post }: PostExcerptProps) {
     </article>
   )
 }
+
+PostExcerpt = React.memo(PostExcerpt)
 
 export const PostsList = () => {
   const dispatch = useAppDispatch()
