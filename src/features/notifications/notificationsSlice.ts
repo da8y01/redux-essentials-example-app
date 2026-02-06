@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createSelector, createSlice } from '@reduxjs/toolkit'
 
 import { client } from '@/api/client'
 
@@ -70,11 +70,9 @@ export default notificationsSlice.reducer
 
 export const selectAllNotifications = (state: RootState) => state.notifications
 
-export const selectUnreadNotificationsCount = (state: RootState) => {
-  const allNotifications = selectAllNotifications(state)
-  const unreadNotifications = allNotifications.filter(
-    notification => !notification.read
-  )
-  console.log(unreadNotifications.length)
-  return unreadNotifications.length
-}
+export const selectUnreadNotificationsCount = createSelector(
+  [
+    selectAllNotifications
+  ],
+  (allNotifications) => allNotifications.filter(notification => !notification.read).length
+)
