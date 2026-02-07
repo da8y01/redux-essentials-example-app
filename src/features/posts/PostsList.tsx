@@ -2,11 +2,11 @@ import React, { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppSelector, useAppDispatch } from '@/app/hooks'
 import {
-  Post,
-  selectAllPosts,
-  selectPostsError,
   fetchPosts,
-  selectPostsStatus
+  selectPostById,
+  selectPostIds,
+  selectPostsStatus,
+  selectPostsError
 } from './postsSlice'
 import { PostAuthor } from './PostAuthor'
 import { Spinner } from '@/components/Spinner'
@@ -14,10 +14,11 @@ import { TimeAgo } from '@/components/TimeAgo'
 import { ReactionButtons } from './ReactionButtons'
 
 interface PostExcerptProps {
-  post: Post
+  postId: string
 }
 
-let PostExcerpt: React.FC<PostExcerptProps> = ({ post }) => {
+function PostExcerpt({ postId }: PostExcerptProps) {
+  const post = useAppSelector(state => selectPostById(state, postId))
   return (
     <article className="post-excerpt" key={post.id}>
       <h3>
@@ -33,11 +34,9 @@ let PostExcerpt: React.FC<PostExcerptProps> = ({ post }) => {
   )
 }
 
-PostExcerpt = React.memo(PostExcerpt)
-
 export const PostsList = () => {
   const dispatch = useAppDispatch()
-  const posts = useAppSelector(selectAllPosts)
+  const orderedPostIds = useAppSelector(selectPostIds)
   const postStatus = useAppSelector(selectPostsStatus)
   const postsError = useAppSelector(selectPostsError)
 
@@ -52,15 +51,10 @@ export const PostsList = () => {
   if (postStatus === 'pending') {
     content = <Spinner text="Loading..." />
   } else if (postStatus === 'succeeded') {
-    // Sort posts in reverse chronological order by datetime string
-    const orderedPosts = posts
-      .slice()
-      .sort((a, b) => b.date.localeCompare(a.date))
-
-    content = orderedPosts.map(post => (
-      <PostExcerpt key={post.id} post={post} />
+    content = orderedPostIds.map(postId => (
+      <PostExcerpt key={postId} postId={postId} />
     ))
-  } else if (postStatus === 'failed') {
+  } else if (postStatus === 'rejected') {
     content = <div>{postsError}</div>
   }
 
