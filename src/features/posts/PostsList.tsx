@@ -1,5 +1,7 @@
-import { useMemo } from 'react'
+import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import classnames from 'classnames'
+
 import { useGetPostsQuery, Post } from '@/features/api/apiSlice'
 import { PostAuthor } from './PostAuthor'
 import { Spinner } from '@/components/Spinner'
@@ -31,9 +33,11 @@ export const PostsList = () => {
   const {
     data: posts = [],
     isLoading,
+    isFetching,
     isSuccess,
     isError,
-    error
+    error,
+    refetch
   } = useGetPostsQuery()
 
   const sortedPosts = useMemo(() => {
@@ -43,13 +47,21 @@ export const PostsList = () => {
     return sortedPosts
   }, [posts])
 
-  let content
+  let content: React.ReactNode
 
   // Show loading states based on the hook status flags
   if (isLoading) {
     content = <Spinner text="Loading..." />
   } else if (isSuccess) {
-    content = sortedPosts.map(post => <PostExcerpt key={post.id} post={post} />)
+    const renderedPosts = sortedPosts.map(post => (
+      <PostExcerpt key={post.id} post={post} />
+    ))
+
+    const containerClassname = classnames('posts-container', {
+      disabled: isFetching
+    })
+
+    content = <div className={containerClassname}>{renderedPosts}</div>
   } else if (isError) {
     content = <div>{error.toString()}</div>
   }
@@ -57,6 +69,7 @@ export const PostsList = () => {
   return (
     <section className="posts-list">
       <h2>Posts</h2>
+      <button onClick={refetch}>Refetch Posts</button>
       {content}
     </section>
   )
