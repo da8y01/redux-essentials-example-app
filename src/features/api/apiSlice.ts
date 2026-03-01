@@ -1,10 +1,9 @@
 // Import the RTK Query methods from the React-specific entry point
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 
-import type { Post, NewPost } from '@/features/posts/postsSlice'
+import type { Post, NewPost, PostUpdate } from '@/features/posts/postsSlice'
 export type { Post }
 
-// Define our single API slice object
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: fetchBaseQuery({ baseUrl: '/fakeApi' }),
@@ -12,10 +11,14 @@ export const apiSlice = createApi({
   endpoints: builder => ({
     getPosts: builder.query<Post[], void>({
       query: () => '/posts',
-      providesTags: ['Post']
+      providesTags: (result = [], error, arg) => [
+        'Post',
+        ...result.map(({ id }) => ({ type: 'Post', id }) as const)
+      ]
     }),
     getPost: builder.query<Post, string>({
-      query: postId => `/posts/${postId}`
+      query: postId => `/posts/${postId}`,
+      providesTags: (result, error, arg) => [{ type: 'Post', id: arg }]
     }),
     addNewPost: builder.mutation<Post, NewPost>({
       query: initialPost => ({
@@ -24,8 +27,21 @@ export const apiSlice = createApi({
         body: initialPost
       }),
       invalidatesTags: ['Post']
+    }),
+    editPost: builder.mutation<Post, PostUpdate>({
+      query: post => ({
+        url: `posts/${post.id}`,
+        method: 'PATCH',
+        body: post
+      }),
+      invalidatesTags: (result, error, arg) => [{ type: 'Post', id: arg.id }]
     })
   })
 })
 
-export const { useGetPostsQuery, useGetPostQuery, useAddNewPostMutation } = apiSlice
+export const {
+  useGetPostsQuery,
+  useGetPostQuery,
+  useAddNewPostMutation,
+  useEditPostMutation
+} = apiSlice
