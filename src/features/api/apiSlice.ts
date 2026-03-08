@@ -1,8 +1,7 @@
 // Import the RTK Query methods from the React-specific entry point
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 
-import type { Post, NewPost, PostUpdate } from '@/features/posts/postsSlice'
-import { User } from '@/features/users/usersSlice'
+import type { Post, NewPost, PostUpdate, ReactionName } from '@/features/posts/postsSlice'
 export type { Post }
 
 export const apiSlice = createApi({
@@ -37,8 +36,47 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: (result, error, arg) => [{ type: 'Post', id: arg.id }]
     }),
-    getUsers: builder.query<User[], void>({
-      query: () => '/users'
+    addReaction: builder.mutation<
+      Post,
+      { postId: string; reaction: ReactionName }
+    >({
+      query: ({ postId, reaction }) => ({
+        url: `posts/${postId}/reactions`,
+        method: 'POST',
+        // In a real app, we'd probably need to base this on user ID somehow
+        // so that a user can't do the same reaction more than once
+        body: { reaction }
+      }),
+      // The `invalidatesTags` line has been removed,
+      // since we're now doing optimistic updates
+      async onQueryStarted({ postId, reaction }, lifecycleApi) {
+        // `updateQueryData` requires the endpoint name and cache key arguments,
+        // so it knows which piece of cache state to update
+        const getPostsPatchResult = lifecycleApi.dispatch(
+          apiSlice.util.updateQueryData('getPosts', undefined, draft => {
+            // The `draft` is Immer-wrapped and can be "mutated" like in createSlice
+            const post = draft.find(post => post.id === postId)
+            if (post) {
+              post.reactions[reaction]++
+            }
+          })
+        )
+
+        // We also have another copy of the same data in the `getPost` cache
+        // entry for this post ID, so we need to update that as well
+        const getPostPatchResult = lifecycleApi.dispatch(
+          apiSlice.util.updateQueryData('getPost', postId, draft => {
+            draft.reactions[reaction]++
+          })
+        )
+
+        try {
+          await lifecycleApi.queryFulfilled
+        } catch {
+          getPostsPatchResult.undo()
+          getPostPatchResult.undo()
+        }
+      }
     })
   })
 })
@@ -46,7 +84,7 @@ export const apiSlice = createApi({
 export const {
   useGetPostsQuery,
   useGetPostQuery,
-  useGetUsersQuery,
   useAddNewPostMutation,
-  useEditPostMutation
+  useEditPostMutation,
+  useAddReactionMutation
 } = apiSlice

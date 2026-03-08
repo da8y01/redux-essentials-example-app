@@ -1,9 +1,6 @@
-import { createSlice, createEntityAdapter, createSelector, EntityState } from '@reduxjs/toolkit'
-
-import { client } from '@/api/client'
+import { createEntityAdapter, createSelector, EntityState } from '@reduxjs/toolkit'
 
 import type { RootState } from '@/app/store'
-import { createAppAsyncThunk } from '@/app/withTypes'
 import { selectCurrentUsername } from '@/features/auth/authSlice'
 import { apiSlice } from '../api/apiSlice'
 
@@ -14,22 +11,6 @@ export interface User {
 
 const usersAdapter = createEntityAdapter<User>()
 const initialState = usersAdapter.getInitialState()
-
-export const fetchUsers = createAppAsyncThunk('users/fetchUsers', async () => {
-  const response = await client.get<User[]>('/fakeApi/users')
-  return response.data
-})
-
-const usersSlice = createSlice({
-  name: 'users',
-  initialState,
-  reducers: {},
-  extraReducers(builder) {
-    builder.addCase(fetchUsers.fulfilled, usersAdapter.setAll)
-  }
-})
-
-export default usersSlice.reducer
 
 // This is the _same_ reference as `apiSlice`, but this has
 // the TS types updated to include the injected endpoints
@@ -47,8 +28,6 @@ export const apiSliceWithUsers = apiSlice.injectEndpoints({
 
 export const { useGetUsersQuery } = apiSliceWithUsers
 
-const emptyUsers: User[] = []
-
 // Calling `someEndpoint.select(someArg)` generates a new selector that will return
 // the query result object for a query with those parameters.
 // To generate a selector for a specific query argument, call `select(theQueryArg)`.
@@ -59,27 +38,9 @@ const selectUsersData = createSelector(
   // Fall back to the empty entity state if no response yet.
   result => result.data ?? initialState
 )
-/*
-export const selectAllUsers = createSelector(
-  selectUsersResult,
-  usersResult => usersResult?.data ?? emptyUsers
-)
 
-export const selectUserById = createSelector(
-  selectAllUsers,
-  (state: RootState, userId: string) => userId,
-  (users, userId) => users.find(user => user.id === userId)
-)
-
-export const selectCurrentUser = (state: RootState) => {
-  const currentUsername = selectCurrentUsername(state)
-  if (currentUsername) {
-    return selectUserById(state, currentUsername)
-  }
-}
-*/
 export const { selectAll: selectAllUsers, selectById: selectUserById } =
-  usersAdapter.getSelectors((state: RootState) => state.users)
+  usersAdapter.getSelectors(selectUsersData)
 
 export const selectCurrentUser = (state: RootState) => {
   const currentUsername = selectCurrentUsername(state)
